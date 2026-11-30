@@ -141,10 +141,13 @@ class VoiceAssistant private constructor(private val activity: MainActivity) {
                 val message = when (error) {
                     SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
                     SpeechRecognizer.ERROR_NO_MATCH -> "Did not catch that"
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is needed for voice input."
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                        "Microphone permission is needed for voice input."
                     SpeechRecognizer.ERROR_NETWORK,
-                    SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Speech recognition needs a network connection on this device."
-                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "The recogniser is busy; try again in a moment."
+                    SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                        "Speech recognition needs a network connection on this device."
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
+                        "The recogniser is busy; try again in a moment."
                     SpeechRecognizer.ERROR_CLIENT -> "Voice input was cancelled"
                     else -> "Voice input failed ($error)"
                 }
