@@ -1,6 +1,9 @@
-import android.content.Context
+package org.rackdroid
+
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -20,19 +23,25 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import java.io.File
+import java.util.Date
 import java.util.Locale
 import java.util.WeakHashMap
-import java.util.Date
 
 /** Voice input for the rack -- speech to text plus patch generation.
 
- A mic button floats over the bottom-right corner of the rack. Tap it, speak, and the words come back in a glass card with an editable text field and a "Generate Patch" action that turns the (possibly edited) text into a VCV .vcv patch and loads it through the app's existing patch import path.
+ A mic button floats over the bottom-right corner of the rack. Tap it, speak,
+ and the words come back in a glass card with an editable text field and a
+ "Generate Patch" action that turns the (possibly edited) text into a VCV
+ .vcv patch and loads it through the app's existing patch import path.
 
- Patch files are written to the app's external files dir so file managers (ZArchiver, Solid Explorer, etc.) can see them. FileProvider external-path maps that directory into a user-visible URI.
+ Patch files are written to the app's external files dir so file managers
+ (ZArchiver, Solid Explorer, etc.) can see them. FileProvider external-path
+ maps that directory into a user-visible URI.
  */
 
 class VoiceAssistant private constructor(private val activity: MainActivity) {
@@ -50,19 +59,19 @@ class VoiceAssistant private constructor(private val activity: MainActivity) {
             showButton()
             return
         }
-        val button = ImageButton(activity)
-        button.setImageResource(R.drawable.ic_tb_mic)
-        button.imageTintList = android.content.res.ColorStateList.valueOf(AppTheme.current.accent)
-        button.scaleType = ImageView.ScaleType.FIT_CENTER
-        button.contentDescription = "Voice input"
-        button.setPadding(dp(11), dp(11), dp(11), dp(11))
-        val bg = GradientDrawable()
-        bg.shape = GradientDrawable.OVAL
-        bg.setColor(AppTheme.withAlpha(AppTheme.current.surface, 88))
-        bg.setStroke(dp(2), AppTheme.current.accent)
-        button.background = bg
-        button.setOnClickListener { onMicTapped() }
-
+        val button = ImageButton(activity).apply {
+            setImageResource(R.drawable.ic_tb_mic)
+            imageTintList = android.content.res.ColorStateList.valueOf(AppTheme.current.accent)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Voice input"
+            setPadding(dp(11), dp(11), dp(11), dp(11))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(AppTheme.withAlpha(AppTheme.current.surface, 88))
+                setStroke(dp(2), AppTheme.current.accent)
+            }
+            setOnClickListener { onMicTapped() }
+        }
         mic = button
         val p = PopupWindow(button, dp(52), dp(52))
         p.isFocusable = false
@@ -95,10 +104,10 @@ class VoiceAssistant private constructor(private val activity: MainActivity) {
     // ---- Listening ----
 
     private fun onMicTapped() {
-        if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+        if (activity.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED
         ) {
-            activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
+            activity.requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC)
             return
         }
         if (listening) stopListening() else startListening()
@@ -121,19 +130,11 @@ class VoiceAssistant private constructor(private val activity: MainActivity) {
         val rec = SpeechRecognizer.createSpeechRecognizer(activity)
         recognizer = rec
         rec.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {
-                setListeningUi(true)
-            }
-
+            override fun onReadyForSpeech(params: Bundle?) = setListeningUi(true)
             override fun onBeginningOfSpeech() {}
-
             override fun onRmsChanged(rmsdB: Float) {}
-
             override fun onBufferReceived(buffer: ByteArray?) {}
-
-            override fun onEndOfSpeech() {
-                setListeningUi(false)
-            }
+            override fun onEndOfSpeech() = setListeningUi(false)
 
             override fun onError(error: Int) {
                 setListeningUi(false)
@@ -170,19 +171,17 @@ class VoiceAssistant private constructor(private val activity: MainActivity) {
             }
 
             override fun onPartialResults(partialResults: Bundle?) {}
-
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
 
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-        intent.putExtra(
-            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-        )
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
-        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-        intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, activity.packageName)
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, activity.packageName)
+        }
         runCatching { rec.startListening(intent) }.onFailure {
             releaseRecognizer()
             setListeningUi(false)
@@ -212,8 +211,7 @@ class VoiceAssistant private constructor(private val activity: MainActivity) {
         listening = on
         val b = mic ?: return
         b.imageTintList = android.content.res.ColorStateList.valueOf(
-            if (on) AppTheme.current.danger else AppTheme.current.accent
-        )
+            if (on) AppTheme.current.danger else AppTheme.current.accent)
         b.alpha = if (on) 0.6f else 1f
         b.contentDescription = if (on) "Listening" else "Voice input"
     }
@@ -323,9 +321,6 @@ class VoiceAssistant private constructor(private val activity: MainActivity) {
     }
 
     private fun savePatchFile(json: String): File? {
-        // Write to app-specific external files dir so file managers can see it.
-        // Use getExternalFilesDir first (works on all Android versions);
-        // fall back to filesDir if that fails for any reason.
         val context: Context = activity.applicationContext
         val patchesDir = context.getExternalFilesDir(null)?.resolve("patches")
             ?: activity.filesDir.resolve("patches")
